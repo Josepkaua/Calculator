@@ -35,6 +35,12 @@ export function ScientificKeypad() {
         />
         <Key label="Constantes" variant="fn" fontSize={12} flex={2} onPress={openConstants} />
       </View>
+      <View style={styles.row}>
+        <Key label="i" variant="fn" fontSize={14} onPress={() => inputRaw('i')} />
+        <Key label="[" variant="fn" fontSize={14} onPress={() => inputRaw('[')} />
+        <Key label="]" variant="fn" fontSize={14} onPress={() => inputRaw(']')} />
+        <Key label="," variant="fn" fontSize={14} onPress={() => inputRaw(',')} />
+      </View>
       <BasicKeypad />
     </View>
   );

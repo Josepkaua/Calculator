@@ -1,8 +1,12 @@
 import { all, create } from 'mathjs';
+import type { Complex, Matrix } from 'mathjs';
 
+import { formatResult } from '@/lib/formatNumber';
 import type { AngleMode } from '@/types/calculator';
 
 export const math = create(all, {});
+
+const IMAG_EPSILON = 1e-12;
 
 let angleMode: AngleMode = 'deg';
 
@@ -52,7 +56,12 @@ function toMathjsSyntax(expression: string): string {
 
 export class CalcError extends Error {}
 
-export function evaluate(expression: string): number {
+export type CalcResult =
+  | { kind: 'number'; value: number }
+  | { kind: 'complex'; value: Complex }
+  | { kind: 'matrix'; value: Matrix };
+
+export function evaluate(expression: string): CalcResult {
   const trimmed = expression.trim();
   if (!trimmed) {
     throw new CalcError('Expressão vazia');
@@ -63,12 +72,46 @@ export function evaluate(expression: string): number {
   } catch {
     throw new CalcError('Expressão inválida');
   }
+
+  const type = math.typeOf(raw);
+
+  if (type === 'Complex') {
+    const complex = raw as Complex;
+    if (Math.abs(complex.im) < IMAG_EPSILON) {
+      return numberResult(complex.re);
+    }
+    return { kind: 'complex', value: complex };
+  }
+
+  if (type === 'Matrix' || type === 'DenseMatrix' || type === 'SparseMatrix' || Array.isArray(raw)) {
+    const matrix = Array.isArray(raw) ? math.matrix(raw) : (raw as Matrix);
+    return { kind: 'matrix', value: matrix };
+  }
+
   const value =
     typeof raw === 'object' && raw !== null && 'toNumber' in raw
       ? (raw as { toNumber: () => number }).toNumber()
       : Number(raw);
+  return numberResult(value);
+}
+
+function numberResult(value: number): CalcResult {
   if (typeof value !== 'number' || Number.isNaN(value) || !Number.isFinite(value)) {
     throw new CalcError('Resultado inválido');
   }
-  return value;
+  return { kind: 'number', value };
+}
+
+export function formatCalcResult(result: CalcResult): string {
+  switch (result.kind) {
+    case 'number':
+      return formatResult(result.value);
+    case 'complex': {
+      const re = Math.round(result.value.re * 1e10) / 1e10;
+      const im = Math.round(result.value.im * 1e10) / 1e10;
+      return math.complex(re, im).toString();
+    }
+    case 'matrix':
+      return result.value.toString();
+  }
 }

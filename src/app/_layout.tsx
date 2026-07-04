@@ -53,6 +53,24 @@ export default function RootLayout() {
               ),
             }}
           />
+          <Tabs.Screen
+            name="formulas"
+            options={{
+              title: 'Fórmulas',
+              tabBarIcon: ({ color, size }) => (
+                <Ionicons name="library-outline" size={size} color={color} />
+              ),
+            }}
+          />
+          <Tabs.Screen
+            name="graph"
+            options={{
+              title: 'Gráfico',
+              tabBarIcon: ({ color, size }) => (
+                <Ionicons name="analytics-outline" size={size} color={color} />
+              ),
+            }}
+          />
         </Tabs>
         <HistoryModal />
         <ConstantsModal />

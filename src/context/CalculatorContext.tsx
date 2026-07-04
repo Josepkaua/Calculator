@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
 import type { ReactNode } from 'react';
 
-import { CalcError, evaluate, setAngleMode as setEngineAngleMode } from '@/lib/calcEngine';
+import { CalcError, evaluate, formatCalcResult, setAngleMode as setEngineAngleMode } from '@/lib/calcEngine';
 import { formatResult } from '@/lib/formatNumber';
 import { loadPersisted, savePersisted } from '@/lib/storage';
 import type { CalculatorAction, CalculatorState, HistoryEntry } from '@/types/calculator';
@@ -25,8 +25,16 @@ function makeHistoryId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function evaluateSource(source: string): number {
+function evaluateSource(source: string) {
   return evaluate(source);
+}
+
+function evaluateAsNumber(source: string): number {
+  const result = evaluateSource(source);
+  if (result.kind !== 'number') {
+    throw new CalcError('Operação não suportada para este tipo de resultado');
+  }
+  return result.value;
 }
 
 function reducer(state: CalculatorState, action: CalculatorAction): CalculatorState {
@@ -65,8 +73,8 @@ function reducer(state: CalculatorState, action: CalculatorAction): CalculatorSt
 
     case 'EQUALS': {
       try {
-        const value = evaluateSource(state.expression);
-        const formatted = formatResult(value);
+        const result = evaluateSource(state.expression);
+        const formatted = formatCalcResult(result);
         const entry: HistoryEntry = {
           id: makeHistoryId(),
           expression: state.expression,
@@ -88,7 +96,7 @@ function reducer(state: CalculatorState, action: CalculatorAction): CalculatorSt
     case 'PERCENT': {
       if (!state.expression) return state;
       try {
-        const value = evaluateSource(state.expression);
+        const value = evaluateAsNumber(state.expression);
         const formatted = formatResult(value / 100);
         return { ...state, expression: formatted, result: formatted, error: null };
       } catch (e) {
@@ -108,7 +116,7 @@ function reducer(state: CalculatorState, action: CalculatorAction): CalculatorSt
     case 'MEM_ADD': {
       const source = state.expression || state.result;
       try {
-        const value = evaluateSource(source);
+        const value = evaluateAsNumber(source);
         return { ...state, memory: state.memory + value };
       } catch {
         return state;
@@ -118,7 +126,7 @@ function reducer(state: CalculatorState, action: CalculatorAction): CalculatorSt
     case 'MEM_SUB': {
       const source = state.expression || state.result;
       try {
-        const value = evaluateSource(source);
+        const value = evaluateAsNumber(source);
         return { ...state, memory: state.memory - value };
       } catch {
         return state;
